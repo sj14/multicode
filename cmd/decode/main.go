@@ -68,7 +68,7 @@ func main() {
 
 	// Enable specifified decodings.
 	if *bitDec {
-		opts = append(opts, decode.WithByte())
+		opts = append(opts, decode.WithBit())
 	}
 	if *byteDec {
 		opts = append(opts, decode.WithByte())

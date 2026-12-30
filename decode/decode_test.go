@@ -7,6 +7,15 @@ import (
 	"testing"
 )
 
+func TestWithoutAll(t *testing.T) {
+	decoder := New(WithoutAll())
+	for _, input := range []string{"01001000 01101001", "72 105", "4869", "SGk=", "\x0a\x02Hi"} {
+		if _, enc := decoder.Decode([]byte(input)); enc != None {
+			t.Errorf("Decode(%q) applied %v with all decoders disabled", input, enc)
+		}
+	}
+}
+
 func TestDecode(t *testing.T) {
 	type expect struct {
 		encryption Encoding

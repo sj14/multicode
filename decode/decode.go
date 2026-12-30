@@ -52,6 +52,7 @@ type Option func(*Decoder)
 func WithoutAll() Option {
 	return func(d *Decoder) {
 		d.proto = false
+		d.bitDec = false
 		d.byteDec = false
 		d.hex = false
 		d.base64 = false
