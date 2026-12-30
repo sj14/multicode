@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
-	"strings"
 	"testing"
+
+	"google.golang.org/protobuf/encoding/protowire"
+	"google.golang.org/protobuf/types/known/anypb"
 )
 
 func TestWithoutAll(t *testing.T) {
@@ -26,13 +28,27 @@ func TestInvalidHexEscapes(t *testing.T) {
 	}
 }
 
-func TestDecode(t *testing.T) {
-	protoFields := []string{`type_url:"asd"`, `2:42`, `4:4`, `5:"\n\x14https://exa mple.com\x12\x08exa mple"`, `7:""`}
+func expectedProtoOutput() []byte {
+	msg := &anypb.Any{TypeUrl: "asd"}
+	// Field 2 is a varint here, so it remains unknown even though Any has a bytes field 2.
+	fields := protowire.AppendTag(nil, 2, protowire.VarintType)
+	fields = protowire.AppendVarint(fields, 42)
+	fields = protowire.AppendTag(fields, 4, protowire.VarintType)
+	fields = protowire.AppendVarint(fields, 4)
+	fields = protowire.AppendTag(fields, 5, protowire.BytesType)
+	fields = protowire.AppendBytes(fields, []byte("\n\x14https://exa mple.com\x12\x08exa mple"))
+	fields = protowire.AppendTag(fields, 7, protowire.BytesType)
+	fields = protowire.AppendBytes(fields, nil)
+	msg.ProtoReflect().SetUnknown(fields)
 
+	// Protobuf deliberately varies text formatting between builds.
+	return []byte(msg.String())
+}
+
+func TestDecode(t *testing.T) {
 	type expect struct {
 		encryption Encoding
 		output     []byte
-		alternate  []byte
 	}
 
 	testCases := []struct {
@@ -112,9 +128,7 @@ func TestDecode(t *testing.T) {
 			decodings:   2,
 			expect: expect{
 				encryption: Proto,
-				// Protobuf uses one or two spaces between fields depending on the build.
-				output:    []byte(strings.Join(protoFields, " ")),
-				alternate: []byte(strings.Join(protoFields, "  ")),
+				output:     expectedProtoOutput(),
 			},
 		},
 	}
@@ -133,9 +147,6 @@ func TestDecode(t *testing.T) {
 			// assert results
 			if enc != tt.expect.encryption {
 				t.Fatalf("expected decoding %v, got %v", tt.expect.encryption, enc)
-			}
-			if tt.expect.alternate != nil && bytes.Equal(decoded, tt.expect.alternate) {
-				return
 			}
 			if !bytes.Equal(decoded, tt.expect.output) {
 				t.Fatalf("expected '%v', got '%v'", string(tt.expect.output), string(decoded))
