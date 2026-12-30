@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
+	"strings"
 	"testing"
 )
 
@@ -26,9 +27,12 @@ func TestInvalidHexEscapes(t *testing.T) {
 }
 
 func TestDecode(t *testing.T) {
+	protoFields := []string{`type_url:"asd"`, `2:42`, `4:4`, `5:"\n\x14https://exa mple.com\x12\x08exa mple"`, `7:""`}
+
 	type expect struct {
 		encryption Encoding
 		output     []byte
+		alternate  []byte
 	}
 
 	testCases := []struct {
@@ -108,7 +112,9 @@ func TestDecode(t *testing.T) {
 			decodings:   2,
 			expect: expect{
 				encryption: Proto,
-				output:     []byte(`type_url:"asd"  2:42  4:4  5:"\n\x14https://exa mple.com\x12\x08exa mple"  7:""`),
+				// Protobuf uses one or two spaces between fields depending on the build.
+				output:    []byte(strings.Join(protoFields, " ")),
+				alternate: []byte(strings.Join(protoFields, "  ")),
 			},
 		},
 	}
@@ -127,6 +133,9 @@ func TestDecode(t *testing.T) {
 			// assert results
 			if enc != tt.expect.encryption {
 				t.Fatalf("expected decoding %v, got %v", tt.expect.encryption, enc)
+			}
+			if tt.expect.alternate != nil && bytes.Equal(decoded, tt.expect.alternate) {
+				return
 			}
 			if !bytes.Equal(decoded, tt.expect.output) {
 				t.Fatalf("expected '%v', got '%v'", string(tt.expect.output), string(decoded))
