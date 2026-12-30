@@ -16,6 +16,15 @@ func TestWithoutAll(t *testing.T) {
 	}
 }
 
+func TestInvalidHexEscapes(t *testing.T) {
+	decoder := New(WithoutAll(), WithHex())
+	for _, input := range []string{`\x`, `\x4\x8`, `\xGG`, `\x4869`, `\x48\x`} {
+		if _, enc := decoder.Decode([]byte(input)); enc != None {
+			t.Errorf("Decode(%q) accepted invalid hex escapes", input)
+		}
+	}
+}
+
 func TestDecode(t *testing.T) {
 	type expect struct {
 		encryption Encoding
@@ -74,6 +83,14 @@ func TestDecode(t *testing.T) {
 			expect: expect{
 				encryption: Hex,
 				output:     []byte("This is a 0xHEX test"),
+			},
+		},
+		{
+			description: "escaped hex bytes",
+			given:       []byte(`\x00\x48 \x69\xFf`),
+			expect: expect{
+				encryption: Hex,
+				output:     []byte{0, 'H', 'i', 255},
 			},
 		},
 		{

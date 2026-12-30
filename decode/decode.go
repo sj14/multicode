@@ -155,11 +155,7 @@ func (d *Decoder) Decode(input []byte) ([]byte, Encoding) {
 
 	// hex after byte
 	if d.hex {
-		hexIn := strings.TrimSpace(string(input))  // e.g. new line
-		hexIn = strings.TrimPrefix(hexIn, "0x")    // hex prefix
-		hexIn = strings.ReplaceAll(hexIn, " ", "") // bd b2 3d bc 20 e2 8c 98 -> bdb23dbc20e28c98
-
-		if b, err := hex.DecodeString(hexIn); err == nil {
+		if b, err := decodeHex(strings.TrimSpace(string(input))); err == nil {
 			return b, Hex
 		}
 	}
@@ -173,6 +169,27 @@ func (d *Decoder) Decode(input []byte) ([]byte, Encoding) {
 	}
 
 	return input, None
+}
+
+func decodeHex(input string) ([]byte, error) {
+	if !strings.HasPrefix(input, `\x`) {
+		input = strings.TrimPrefix(input, "0x")
+		return hex.DecodeString(strings.ReplaceAll(input, " ", ""))
+	}
+
+	result := make([]byte, 0, len(input)/4)
+	for len(input) > 0 {
+		if len(input) < 4 || !strings.HasPrefix(input, `\x`) {
+			return nil, strconv.ErrSyntax
+		}
+		b, err := strconv.ParseUint(input[2:4], 16, 8)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, byte(b))
+		input = strings.TrimLeft(input[4:], " ")
+	}
+	return result, nil
 }
 
 func Base10AsBytes(input string) ([]byte, error) {

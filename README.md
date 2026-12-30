@@ -68,7 +68,15 @@ Hello World
 
 ### Decode nested decodings
 
-First, let's encode a string with hex and base64 encoding:
+Hex decoding also accepts `\xHH` escapes, with optional spaces between bytes.
+Disable protobuf decoding here because `Hi` is itself a valid protobuf message:
+
+```shell
+$ decode -proto=false '\x48\x69'
+Hi
+```
+
+For a nested example, let's encode a string with hex and base64 encoding:
 
 ``` text
 $ echo hello there | xxd -p | base64
